@@ -18,13 +18,12 @@ class Config:
     DEBUG = False
     TESTING = False
 
-    # Request body limit (protects against oversized payloads). Kept slightly
-    # above BATCH_MAX_FILE_SIZE to allow multipart/form-data overhead.
-    MAX_CONTENT_LENGTH = int(os.environ.get("MAX_CONTENT_LENGTH", 6 * 1024 * 1024))
+    # Request body limit (protects against oversized payloads)
+    MAX_CONTENT_LENGTH = int(os.environ.get("MAX_CONTENT_LENGTH", str(1 * 1024 * 1024)))
 
     # Model paths (resolved against BASE_DIR when relative)
-    MODEL_PATH = os.environ.get("MODEL_PATH", "model/model.pkl")
-    VECTORIZER_PATH = os.environ.get("VECTORIZER_PATH", "model/vectorizer.pkl")
+    MODEL_PATH = os.environ.get("MODEL_PATH", "models/model.pkl")
+    VECTORIZER_PATH = os.environ.get("VECTORIZER_PATH", "models/vectorizer.pkl")
 
     # Inference backend: "numpy" (no scikit-learn at runtime) or "sklearn"
     INFERENCE_BACKEND = os.environ.get("INFERENCE_BACKEND", "numpy").lower()
@@ -34,20 +33,12 @@ class Config:
     LOG_FORMAT = "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
 
     # Input validation
-    MIN_TEXT_LENGTH = int(os.environ.get("MIN_TEXT_LENGTH", 50))
-    MAX_TEXT_LENGTH = int(os.environ.get("MAX_TEXT_LENGTH", 50000))
-
-    # Batch prediction limits
-    BATCH_MAX_FILE_SIZE = int(os.environ.get("BATCH_MAX_FILE_SIZE", 5 * 1024 * 1024))
-    BATCH_MAX_ROWS = int(os.environ.get("BATCH_MAX_ROWS", 1000))
-
-    # Prediction history (SQLite)
-    HISTORY_DB_PATH = os.environ.get("HISTORY_DB_PATH", "history.db")
-    HISTORY_EXCERPT_LENGTH = int(os.environ.get("HISTORY_EXCERPT_LENGTH", 300))
+    MIN_TEXT_LENGTH = int(os.environ.get("MIN_TEXT_LENGTH", str(50)))
+    MAX_TEXT_LENGTH = int(os.environ.get("MAX_TEXT_LENGTH", str(50000)))
 
     # Server settings
     HOST = os.environ.get("HOST", "0.0.0.0")
-    PORT = int(os.environ.get("PORT", 5000))
+    PORT = int(os.environ.get("PORT", str(5000)))
 
     # Session cookie hardening (safe defaults; production tightens further)
     SESSION_COOKIE_HTTPONLY = True

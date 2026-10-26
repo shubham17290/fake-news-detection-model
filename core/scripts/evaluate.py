@@ -1,7 +1,7 @@
 """Evaluate the trained model on a labeled CSV.
 
 Usage:
-    python scripts/evaluate.py path/to/data.csv [--text-col text] [--label-col label]
+    python core/scripts/evaluate.py path/to/data.csv [--text-col text] [--label-col label]
 
 The CSV must contain a text column and a binary label column (0=fake, 1=real).
 """
@@ -12,11 +12,11 @@ import json
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from utils.prediction import ModelPredictor  # noqa: E402
-from utils.validation import validate_news_text  # noqa: E402
+from core.utils.prediction import ModelPredictor
+from core.utils.validation import validate_news_text
 
 
 def main():
@@ -57,11 +57,11 @@ def main():
     # Metrics without extra deps beyond sklearn
     from sklearn.metrics import (
         accuracy_score,
+        classification_report,
+        confusion_matrix,
+        f1_score,
         precision_score,
         recall_score,
-        f1_score,
-        confusion_matrix,
-        classification_report,
     )
 
     metrics = {
@@ -77,7 +77,7 @@ def main():
     print("\n" + classification_report(y_true, y_pred, target_names=["Fake", "Real"]))
 
     # Merge into metadata.json if present
-    meta_path = ROOT / "model" / "metadata.json"
+    meta_path = ROOT / "models" / "metadata.json"
     if meta_path.exists():
         meta = json.loads(meta_path.read_text(encoding="utf-8"))
     else:

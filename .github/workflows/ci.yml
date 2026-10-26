@@ -4,8 +4,8 @@ on:
   push:
     branches: [main, improvement]
   pull_request:
-    branches: [main, improvement]
 
+# Tests only need read access to the repository contents.
 permissions:
   contents: read
 

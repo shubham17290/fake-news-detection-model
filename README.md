@@ -166,10 +166,10 @@ The following technologies and tools were used to develop this project.
 | HTML5 | Frontend Structure |
 | CSS3 | Styling |
 | JavaScript | Client-side Interactions |
-| Scikit-learn | Machine Learning Model |
-| Pandas | Data Manipulation |
-| NumPy | Numerical Computing |
-| Pickle | Model Serialization |
+| Scikit-learn | Model training and optional sklearn inference backend |
+| Pandas | Training data preparation |
+| NumPy | Default inference backend and numerical computing |
+| Pickle | scikit-learn model serialization |
 | Gunicorn | Production WSGI Server |
 | Render | Cloud Deployment |
 | Git & GitHub | Version Control |
@@ -181,19 +181,36 @@ The following technologies and tools were used to develop this project.
 ```text
 NewsGuard-AI/
 │
-├── app.py
-├── requirements.txt
-├── Procfile
-├── runtime.txt
-├── README.md
-├── .gitignore
+├── app.py                     # Flask application factory + WSGI entrypoint
+├── core/
+│   ├── config.py
+│   ├── routes/
+│   │   ├── __init__.py
+│   │   ├── api.py
+│   │   └── main.py
+│   ├── scripts/
+│   │   ├── evaluate.py
+│   │   ├── export_metadata.py
+│   │   └── export_numpy_model.py
+│   └── utils/
+│       ├── __init__.py
+│       ├── metrics.py
+│       ├── model_loader.py
+│       ├── numpy_predictor.py
+│       ├── prediction.py
+│       ├── rate_limit.py
+│       └── validation.py
 │
-├── utils/
-│   └── prediction.py
-│
-├── model/
+├── models/
 │   ├── model.pkl
-│   └── vectorizer.pkl
+│   ├── vectorizer.pkl
+│   ├── metadata.json
+│   └── np_model/
+│       ├── coef.npy
+│       ├── config.json
+│       ├── idf.npy
+│       ├── intercept.npy
+│       └── vocabulary.json
 │
 ├── templates/
 │   └── index.html
@@ -201,28 +218,48 @@ NewsGuard-AI/
 ├── static/
 │   ├── css/
 │   │   └── style.css
-│   ├── js/
-│   └── images/
+│   └── js/
+│       └── main.js
 │
 ├── assets/
 │   ├── banner/
 │   │   └── banner.png
-│   ├── screenshots/
-│   │   ├── homepage.png
-│   │   ├── prediction.png
-│   │   ├── fake-result.png
-│   │   ├── real-result.png
-│   │   ├── validation.png
-│   │   └── mobile.png
-│   └── demo/
-│       └── demo.gif
+│   ├── data/
+│   │   └── True.csv
+│   ├── demo/
+│   │   └── demo.gif
+│   └── screenshots/
+│       └── ...
 │
-├── data/
-│   ├── Fake.csv
-│   └── True.csv
+├── tests/
+│   ├── conftest.py
+│   └── test_app.py
 │
-└── notebooks/
-    └── FakeNewsDetectionUsingMachineLearning.ipynb
+├── docs/                      # GitHub Pages site + guides
+│   ├── index.html
+│   ├── css/
+│   ├── js/
+│   └── guides/
+│
+├── .github/
+│   └── workflows/
+│       ├── ci.yml
+│       └── pages.yml
+│
+├── requirements.txt
+├── requirements-ml.txt
+├── requirements-dev.txt
+├── Dockerfile
+├── Procfile
+├── runtime.txt
+├── vercel.json
+├── .vercelignore
+├── pytest.ini
+├── .env.example
+├── .gitignore
+├── README.md
+├── history.db                 # Local prediction history (preserved)
+└── index.html                 # Redirects to docs/
 ```
 
 ---
@@ -414,40 +451,6 @@ Example Response
 
 ---
 
-## JSON Prediction API
-
-### POST /api/predict
-
-Request body:
-
-```json
-{ "text": "news article text..." }
-```
-
-Response fields: `success`, `prediction`, `confidence`, `confidence_percentage`,
-`low_confidence`, `text_length`, `prediction_id`, `probabilities`, `explanation`.
-
-- `probabilities` is an object keyed by class label, e.g.
-  `{"Real News": 0.83, "Fake News": 0.17}` — clients must read it by label, never by
-  position. It is omitted entirely when the model cannot produce valid values.
-- `explanation` contains `supporting` and `opposing` top features plus a note.
-- Single predictions submitted through the web UI are stored in history, and
-  `prediction_id` lets clients attach feedback to that record.
-
-### POST /api/feedback
-
-Request body:
-
-```json
-{ "prediction_id": 12, "feedback": "helpful" }
-```
-
-Accepted `feedback` values: `helpful`, `not_helpful`. With CSRF protection enabled, send
-the session token in the `X-CSRF-Token` header. The first recorded feedback for a
-prediction is kept; later submissions are acknowledged but do not overwrite it.
-
----
-
 # 🧪 Testing the Application
 
 The application can be tested using the following steps.
@@ -543,10 +546,10 @@ The Fake News Detection system uses a **Logistic Regression** classification mod
 With a labeled CSV (columns `text`, `label` where 0=Fake, 1=Real):
 
 ```bash
-python core/scripts/evaluate.py data/labeled.csv
+python core/scripts/evaluate.py assets/data/labeled.csv
 ```
 
-This prints accuracy/precision/recall/F1 and writes the results into `model/metadata.json`.
+This prints accuracy/precision/recall/F1 and writes the results into `models/metadata.json`.
 
 Logistic Regression is a supervised machine learning algorithm widely used for binary classification problems. Since this project has only two classes (Real and Fake), it is an appropriate and efficient choice.
 
@@ -587,17 +590,18 @@ The model was trained using a publicly available Fake News dataset.
 Dataset Files:
 
 ```
-data/
-├── Fake.csv
+assets/data/
 └── True.csv
 ```
+
+The current checkout includes the `True.csv` split. If you have the companion `Fake.csv` split from the public dataset, place it in `assets/data/` for local training or evaluation; the data directory is excluded from production deployment.
 
 The dataset contains thousands of labeled news articles belonging to two categories:
 
 - Fake News
 - Real News
 
-The datasets were merged, shuffled, preprocessed, and then divided into training and testing sets before model training.
+The training pipeline merges, shuffles, preprocesses, and splits the labeled articles before fitting the model.
 
 ---
 
@@ -677,23 +681,34 @@ The project uses the following Python libraries:
 
 # 📁 Model Files
 
-The trained Machine Learning model is stored inside the **model** directory.
+The trained Machine Learning artifacts are stored inside the **`models/`** directory.
 
 ```
-model/
+models/
 ├── model.pkl
-└── vectorizer.pkl
+├── vectorizer.pkl
+├── metadata.json
+└── np_model/
+    ├── coef.npy
+    ├── config.json
+    ├── idf.npy
+    ├── intercept.npy
+    └── vocabulary.json
 ```
 
 ### model.pkl
 
-Stores the trained Logistic Regression model.
+Stores the trained Logistic Regression model (scikit-learn backend).
 
 ### vectorizer.pkl
 
-Stores the trained TF-IDF Vectorizer used during training.
+Stores the trained TF-IDF Vectorizer used during training (scikit-learn backend).
 
-These files are loaded automatically when the Flask application starts.
+### np_model/
+
+Stores the NumPy/JSON inference bundle used by the default `numpy` backend. It allows production inference without loading scikit-learn.
+
+The predictor is loaded lazily on the first health check or prediction request, which keeps application startup fast.
 
 ---
 
@@ -725,13 +740,18 @@ The application has been successfully deployed on **Render**, making it accessib
 - Gunicorn (WSGI Server)
 - Flask
 
-The deployment was configured using the following files:
+The Render deployment was configured using the following files:
 
 ```
 requirements.txt
 Procfile
 runtime.txt
 ```
+
+Additional deployment configuration is included for Vercel and Docker:
+
+- **Vercel:** `vercel.json` and `.vercelignore`; see `docs/guides/DEPLOYMENT_OPTIMIZATION.md`.
+- **Docker:** `Dockerfile` runs the application with Gunicorn on port 5000.
 
 ---
 
@@ -754,7 +774,7 @@ The deployed application was also tested successfully after deployment on Render
 
 ### Model Not Loading
 
-- Verify that `model.pkl` and `vectorizer.pkl` are available inside the `model/` folder.
+- Verify that `model.pkl` and `vectorizer.pkl` are available inside the `models/` folder.
 - Ensure the correct file paths are used in the application.
 
 ---
@@ -860,96 +880,5 @@ If you found this project useful, consider giving it a ⭐ on GitHub.
 It helps others discover the project and motivates future improvements.
 
 
-# New Features
 
-## UI / UX Improvements
 
-- **Shared layout**: every page extends a common `base.html` with consistent navigation
-  (active item highlighted via `aria-current`), descriptive per-page titles, a favicon,
-  and centralized flash messages.
-- **Result card**: verdict with icon, model confidence bar, per-class probability
-  comparison, low-confidence warning banner, and readable feature-contribution bars.
-- **Probability display**: probabilities are read from the label → value mapping returned
-  by the API (never positional order), bounded to [0, 1], and hidden entirely when the
-  values are missing or inconsistent — nothing is invented.
-- **Explanation display**: feature contributions render as labeled mini-bars normalized
-  to the largest contribution in the current result; the printed value keeps its sign and
-  is not presented as a percentage. A note clarifies that contributions describe model
-  behavior, not factual proof.
-- **Batch upload**: drag-and-drop zone with a conventional file-picker fallback, accepted
-  formats and limits shown on the page, client-side checks (extension, empty file, size)
-  on top of server-side validation, filename/remove/replace controls, and an honest
-  indeterminate “processing” indicator with `aria-busy` — no fake percentage progress.
-- **Batch results**: stat cards (total / successful / failed / real / fake), label badges,
-  formatted confidences, a row filter (all / real / fake / failed), and tables that become
-  cards on narrow screens.
-- **History**: label badges, relative timestamps (exact timestamp preserved in the
-  `title` attribute with a server-rendered fallback when JavaScript is unavailable),
-  text search, auto-applied label filter, filters preserved across pagination, and
-  polished empty states.
-- **Clear-history safety**: deleting history requires an explicit confirmation step.
-  With JavaScript the request goes through a native confirmation dialog; without it the
-  server renders a confirmation page. CSRF is enforced either way, and canceling never
-  deletes anything.
-- **Feedback control**: an optional “Was this prediction helpful?” control under each
-  result, persisted per prediction (see below).
-- **Design system**: CSS custom properties for colors, spacing, radius, shadows, and
-  focus rings; light and dark themes via `prefers-color-scheme`; reduced-motion support;
-  visible keyboard focus states. No frontend framework and no third-party assets
-  (compatible with the strict Talisman CSP; system font stack only).
-- **Input UX**: labeled character counter with a minimum-length hint, “Try an example
-  article” button, Ctrl+Enter to submit while editing the article, focus moved to the
-  result heading after a prediction, and live-region announcements for loading/errors.
-
-## Prediction Feedback
-
-- Endpoint: `POST /api/feedback` with `{"prediction_id": 12, "feedback": "helpful"}`.
-  Accepted values: `helpful`, `not_helpful`.
-- The first feedback submitted for a prediction is kept; later submissions are
-  acknowledged but never overwrite it.
-- Feedback is stored in a dedicated `feedback` column, separate from the model’s
-  predicted label, and is treated as an opinion signal — never as verified ground truth.
-- With CSRF protection enabled, requests must include the session token in the
-  `X-CSRF-Token` header.
-
-## Prediction Explainability
-Each prediction returns the top supporting and opposing words based on TF-IDF x model weight.
-Positive contributions support "Real News"; negative support "Fake News".
-
-## Batch Prediction
-Upload a CSV (with a text/article/content/news/body column) or TXT (one article per line or blank-line separated).
-- Max file size: 5 MB (configurable via BATCH_MAX_FILE_SIZE).
-- Effective request limit: 6 MB (MAX_CONTENT_LENGTH) to allow multipart overhead.
-- Max 1000 articles per batch (configurable via BATCH_MAX_ROWS).
-- CSV cells are sanitized to prevent spreadsheet formula injection.
-- Download results as CSV with row_id, text (truncated to 500 chars), prediction, confidence, status.
-
-## Prediction History
-Predictions are stored in a local SQLite database (history.db).
-- Newest-first, paginated (20 per page), filterable by label.
-- Full-text search over stored excerpts (`/history?q=...`), combined with the label filter;
-  both persist across pagination links.
-- Detail view per prediction, including recorded feedback.
-- Clear history requires explicit confirmation and CSRF; canceling deletes nothing.
-- Excerpt length configurable via HISTORY_EXCERPT_LENGTH.
-
-### Database initialization
-The database and table are created automatically on first use. No manual migration needed.
-Existing databases are migrated automatically: the `feedback` column is added when missing.
-To change the location: set HISTORY_DB_PATH.
-
-### Running tests
-    pip install -r requirements-dev.txt
-    pytest -q
-
-The automated test suite lives in the tracked `tests/` directory (44 tests) and is also
-discoverable with an explicit path: `pytest tests -q` from the repository root.
-
-The suite covers route rendering, template inheritance and active navigation, probability
-mapping (label-keyed, validated), explanation payload edge cases (empty/missing/invalid),
-batch upload validation and result-count consistency, history search/filter/pagination and
-the two-step clear confirmation, CSRF enforcement for destructive actions and feedback,
-the feedback duplicate policy, database migration of pre-existing histories, and
-design-system/security regression checks.
-Tests run against an isolated temporary history database and never touch a real
-`history.db`.
