@@ -39,19 +39,20 @@ Thumbs.db
 notebooks/
 
 # Data files (not needed in production deployment)
-assets/data/
+data/
 *.csv
 *.xlsx
 *.json
-!models/np_model/config.json
-!models/np_model/vocabulary.json
+!models/numpy/config.json
+!models/numpy/vocabulary.json
 !models/metadata.json
 
 # Static assets (use Vercel's CDN instead)
 assets/
 
-# Test files
+# Test files and standalone maintenance scripts
 tests/
+scripts/
 *.test.py
 test_*.py
 

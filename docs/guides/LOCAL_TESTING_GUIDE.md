@@ -86,9 +86,9 @@ The exact prediction and confidence depend on the input and bundled model.
 
 The default backend is NumPy:
 
-- `core/utils/model_loader.py` selects `INFERENCE_BACKEND`.
-- `numpy` reads `models/np_model/`.
-- `sklearn` reads `models/model.pkl` and `models/vectorizer.pkl`.
+- `core/ml/model_loader.py` selects `INFERENCE_BACKEND`.
+- `numpy` reads `models/numpy/`.
+- `sklearn` reads `models/sklearn/model.pkl` and `models/sklearn/vectorizer.pkl`.
 
 ## Project layout
 
@@ -97,12 +97,14 @@ app.py                         Flask factory and WSGI entrypoint
 core/
   config.py                    Environment configuration
   routes/                      Main page and API blueprints
-  scripts/                     Evaluation and model-export tools
-  utils/                       Prediction, validation, rate limiting, metrics
-models/                        sklearn artifacts and NumPy inference bundle
-templates/index.html           Flask page template
-static/                        Application CSS and JavaScript
-assets/data/                   Local training data
+  ml/                          ML inference (sklearn + NumPy backends, lazy loader)
+  utils/                       Batch, history, validation, rate limiting, metrics
+scripts/                       Evaluation and model-export tools (not deployed)
+models/                        sklearn/ artifacts and numpy/ inference bundle
+templates/                     Flask page templates (base layout + pages)
+static/css/, static/js/        Application CSS and JavaScript
+assets/                        README/GitHub Pages media (banner, screenshots, demo)
+data/raw/                      Local training data (excluded from deployment)
 tests/                         pytest suite
 docs/                          GitHub Pages site and guides
 ```
@@ -124,14 +126,14 @@ pip install -r requirements.txt
 Verify the NumPy bundle exists:
 
 ```text
-models/np_model/config.json
-models/np_model/vocabulary.json
-models/np_model/coef.npy
-models/np_model/idf.npy
-models/np_model/intercept.npy
+models/numpy/config.json
+models/numpy/vocabulary.json
+models/numpy/coef.npy
+models/numpy/idf.npy
+models/numpy/intercept.npy
 ```
 
-For the sklearn backend, verify `models/model.pkl` and `models/vectorizer.pkl` instead.
+For the sklearn backend, verify `models/sklearn/model.pkl` and `models/sklearn/vectorizer.pkl` instead.
 
 ### `Address already in use`
 

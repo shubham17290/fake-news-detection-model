@@ -184,48 +184,65 @@ NewsGuard-AI/
 ├── app.py                     # Flask application factory + WSGI entrypoint
 ├── core/
 │   ├── config.py
-│   ├── routes/
+│   ├── routes/                  # Flask blueprints (pages + API)
 │   │   ├── __init__.py
 │   │   ├── api.py
 │   │   └── main.py
-│   ├── scripts/
-│   │   ├── evaluate.py
-│   │   ├── export_metadata.py
-│   │   └── export_numpy_model.py
-│   └── utils/
+│   ├── ml/                      # ML inference (sklearn + NumPy backends)
+│   │   ├── __init__.py
+│   │   ├── model_loader.py
+│   │   ├── numpy_predictor.py
+│   │   └── prediction.py
+│   └── utils/                   # batch, history, metrics, rate-limit, validation
 │       ├── __init__.py
+│       ├── batch.py
+│       ├── history.py
 │       ├── metrics.py
-│       ├── model_loader.py
-│       ├── numpy_predictor.py
-│       ├── prediction.py
 │       ├── rate_limit.py
 │       └── validation.py
 │
+├── scripts/                     # standalone maintenance tools (not deployed)
+│   ├── __init__.py
+│   ├── evaluate.py
+│   ├── export_metadata.py
+│   └── export_numpy_model.py
+│
 ├── models/
-│   ├── model.pkl
-│   ├── vectorizer.pkl
 │   ├── metadata.json
-│   └── np_model/
+│   ├── sklearn/
+│   │   ├── model.pkl
+│   │   └── vectorizer.pkl
+│   └── numpy/
 │       ├── coef.npy
 │       ├── config.json
 │       ├── idf.npy
 │       ├── intercept.npy
 │       └── vocabulary.json
 │
-├── templates/
-│   └── index.html
+├── templates/                   # base layout + page templates
+│   ├── base.html
+│   ├── index.html
+│   ├── batch.html / batch_results.html
+│   └── history*.html
 │
 ├── static/
 │   ├── css/
-│   │   └── style.css
-│   └── js/
-│       └── main.js
+│   │   ├── style.css            # design system (base layout)
+│   │   └── home.css             # legacy homepage stylesheet
+│   ├── js/
+│   │   ├── app.js
+│   │   ├── main.js              # homepage behaviour
+│   │   ├── batch.js
+│   │   └── history.js
+│   └── favicon.svg
 │
-├── assets/
+├── data/                        # local training data (not deployed)
+│   └── raw/
+│       └── True.csv
+│
+├── assets/                      # README / GitHub Pages media only
 │   ├── banner/
 │   │   └── banner.png
-│   ├── data/
-│   │   └── True.csv
 │   ├── demo/
 │   │   └── demo.gif
 │   └── screenshots/
@@ -233,7 +250,9 @@ NewsGuard-AI/
 │
 ├── tests/
 │   ├── conftest.py
-│   └── test_app.py
+│   ├── test_app.py
+│   ├── test_features.py
+│   └── test_ui_sprint.py
 │
 ├── docs/                      # GitHub Pages site + guides
 │   ├── index.html
@@ -546,7 +565,7 @@ The Fake News Detection system uses a **Logistic Regression** classification mod
 With a labeled CSV (columns `text`, `label` where 0=Fake, 1=Real):
 
 ```bash
-python core/scripts/evaluate.py assets/data/labeled.csv
+python -m scripts.evaluate data/labeled.csv
 ```
 
 This prints accuracy/precision/recall/F1 and writes the results into `models/metadata.json`.
@@ -590,11 +609,11 @@ The model was trained using a publicly available Fake News dataset.
 Dataset Files:
 
 ```
-assets/data/
+data/raw/
 └── True.csv
 ```
 
-The current checkout includes the `True.csv` split. If you have the companion `Fake.csv` split from the public dataset, place it in `assets/data/` for local training or evaluation; the data directory is excluded from production deployment.
+The current checkout includes the `True.csv` split. If you have the companion `Fake.csv` split from the public dataset, place it in `data/raw/` for local training or evaluation; the data directory is excluded from production deployment.
 
 The dataset contains thousands of labeled news articles belonging to two categories:
 
@@ -685,10 +704,11 @@ The trained Machine Learning artifacts are stored inside the **`models/`** direc
 
 ```
 models/
-├── model.pkl
-├── vectorizer.pkl
 ├── metadata.json
-└── np_model/
+├── sklearn/
+│   ├── model.pkl
+│   └── vectorizer.pkl
+└── numpy/
     ├── coef.npy
     ├── config.json
     ├── idf.npy
@@ -696,15 +716,15 @@ models/
     └── vocabulary.json
 ```
 
-### model.pkl
+### sklearn/model.pkl
 
 Stores the trained Logistic Regression model (scikit-learn backend).
 
-### vectorizer.pkl
+### sklearn/vectorizer.pkl
 
 Stores the trained TF-IDF Vectorizer used during training (scikit-learn backend).
 
-### np_model/
+### numpy/
 
 Stores the NumPy/JSON inference bundle used by the default `numpy` backend. It allows production inference without loading scikit-learn.
 
@@ -774,7 +794,7 @@ The deployed application was also tested successfully after deployment on Render
 
 ### Model Not Loading
 
-- Verify that `model.pkl` and `vectorizer.pkl` are available inside the `models/` folder.
+- Verify that `model.pkl` and `vectorizer.pkl` are available inside the `models/sklearn/` folder.
 - Ensure the correct file paths are used in the application.
 
 ---

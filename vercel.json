@@ -28,9 +28,9 @@
           "**/.vscode/**",
           "**/.idea/**",
           "**/node_modules/**",
-          "assets/data/**/*.csv",
-          "assets/data/**/*.xlsx",
-          "assets/data/**/*.json",
+          "data/**/*.csv",
+          "data/**/*.xlsx",
+          "data/**/*.json",
           "notebooks/**",
           "assets/**",
           "**/*.pyc",
@@ -58,6 +58,7 @@
           "**/*.egg",
           "**/MANIFEST",
           "docs/**",
+          "scripts/**",
           "**/*.md",
           "!README.md"
         ]

@@ -7,7 +7,7 @@ This project deploys the Flask application to Vercel with the Python runtime. Th
 | Path | Purpose |
 |---|---|
 | `app.py` | WSGI entrypoint and Flask application factory |
-| `core/` | Configuration, routes, utilities, and scripts |
+| `core/` | Configuration, routes, ML inference, and utilities |
 | `templates/` | Flask/Jinja templates |
 | `static/` | CSS and browser JavaScript |
 | `models/` | Model, vectorizer, metadata, and NumPy inference bundle |
@@ -19,24 +19,24 @@ This project deploys the Flask application to Vercel with the Python runtime. Th
 
 ## Exclusions that matter
 
-- `assets/` (including the large training CSV) is excluded from deployment.
-- `docs/`, `tests/`, `.git/`, virtual environments, and caches are excluded.
+- `data/` (the large training CSV) and `assets/` (README/Pages media) are excluded from deployment.
+- `docs/`, `tests/`, `scripts/`, `.git/`, virtual environments, and caches are excluded.
 - `.vercelignore` excludes broad `*.json` files for data safety, but explicitly re-includes the required model JSON files:
-  - `models/np_model/config.json`
-  - `models/np_model/vocabulary.json`
+  - `models/numpy/config.json`
+  - `models/numpy/vocabulary.json`
   - `models/metadata.json`
 
 Do not remove those negations. Without them, the NumPy inference backend cannot load.
 
 ## Production inference
 
-The default backend is `numpy`, configured by `INFERENCE_BACKEND` in `core/config.py`. It reads the bundle in `models/np_model/` and does not require scikit-learn at runtime.
+The default backend is `numpy`, configured by `INFERENCE_BACKEND` in `core/config.py`. It reads the bundle in `models/numpy/` and does not require scikit-learn at runtime.
 
 The scikit-learn backend is optional. To use it:
 
 1. Install `requirements-ml.txt`.
 2. Set `INFERENCE_BACKEND=sklearn`.
-3. Keep `MODEL_PATH` and `VECTORIZER_PATH` pointed at `models/model.pkl` and `models/vectorizer.pkl`.
+3. Keep `MODEL_PATH` and `VECTORIZER_PATH` pointed at `models/sklearn/model.pkl` and `models/sklearn/vectorizer.pkl`.
 
 ## Required Vercel environment
 
@@ -61,7 +61,7 @@ curl -X POST http://localhost:5000/api/predict \
 
 ## Troubleshooting
 
-- **Model not loaded:** verify `models/np_model/config.json`, `vocabulary.json`, `coef.npy`, `idf.npy`, and `intercept.npy` are present.
-- **Build too large:** confirm `assets/` and `docs/` are still excluded.
+- **Model not loaded:** verify `models/numpy/config.json`, `vocabulary.json`, `coef.npy`, `idf.npy`, and `intercept.npy` are present.
+- **Build too large:** confirm `data/`, `assets/`, and `docs/` are still excluded.
 - **Production startup fails:** confirm `SECRET_KEY` is configured for the Vercel environment.
 - **API returns 503:** the model files are missing or unreadable; check the deployment function log.
