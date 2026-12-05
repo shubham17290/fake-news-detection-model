@@ -20,12 +20,12 @@ def get_predictor():
         try:
             backend = current_app.config.get("INFERENCE_BACKEND", "numpy").lower()
             if backend == "numpy":
-                from core.utils.numpy_predictor import NumpyPredictor
+                from core.ml.numpy_predictor import NumpyPredictor
 
-                model_dir = BASE_DIR / "models" / "np_model"
+                model_dir = BASE_DIR / "models" / "numpy"
                 p = NumpyPredictor(str(model_dir))
             else:
-                from core.utils.prediction import ModelPredictor
+                from core.ml.prediction import ModelPredictor
 
                 p = ModelPredictor.get_instance(
                     model_path=current_app.config.get("MODEL_PATH"),
@@ -37,6 +37,6 @@ def get_predictor():
             current_app.predictor = p
             current_app.logger.info("ML model loaded lazily (backend=%s)", backend)
             return _predictor
-        except Exception:
+        except Exception as exc:
             current_app.logger.error(f"Lazy model load failed: {exc}")
             return None

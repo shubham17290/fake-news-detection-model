@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
-from core.utils.prediction import TextPreprocessor
+from core.ml.prediction import TextPreprocessor
 
 LABEL_REAL = "Real News"
 LABEL_FAKE = "Fake News"
@@ -16,7 +16,7 @@ LABEL_FAKE = "Fake News"
 class NumpyPredictor:
     """Drop-in replacement for ModelPredictor using only NumPy + stdlib."""
 
-    def __init__(self, model_dir: str = "models/np_model"):
+    def __init__(self, model_dir: str = "models/numpy"):
         self.model_dir = Path(model_dir)
         self.coef = None  # shape (1, n_features)
         self.intercept = None

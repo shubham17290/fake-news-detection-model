@@ -104,7 +104,7 @@ def test_api_predict_persists_history_and_returns_id(client):
 
 
 def test_invalid_probabilities_are_omitted_from_payload(client, monkeypatch):
-    from core.utils import model_loader
+    from core.ml import model_loader
 
     class FakeModel:
         def is_loaded(self):
@@ -130,7 +130,7 @@ def test_invalid_probabilities_are_omitted_from_payload(client, monkeypatch):
 
 
 def test_probabilities_out_of_range_are_omitted(client, monkeypatch):
-    from core.utils import model_loader
+    from core.ml import model_loader
 
     class FakeModel:
         def is_loaded(self):
@@ -429,7 +429,7 @@ def test_init_db_migrates_old_schema_without_data_loss(tmp_path, monkeypatch):
 
 
 def test_stylesheet_defines_design_system():
-    css = (BASE_DIR / "static" / "style.css").read_text(encoding="utf-8")
+    css = (BASE_DIR / "static" / "css" / "style.css").read_text(encoding="utf-8")
     assert ":root" in css and "--space-4" in css and "--radius" in css
     assert "prefers-color-scheme: dark" in css
     assert "prefers-reduced-motion: reduce" in css
@@ -448,12 +448,12 @@ def _strip_js_comments(js: str) -> str:
 
 
 def test_app_js_uses_safe_dom_apis():
-    js = _strip_js_comments((BASE_DIR / "static" / "app.js").read_text(encoding="utf-8"))
+    js = _strip_js_comments((BASE_DIR / "static" / "js" / "app.js").read_text(encoding="utf-8"))
     assert "innerHTML" not in js
     assert "insertAdjacentHTML" not in js
     assert "document.write" not in js
     # external scripts only (CSP: default-src 'self' style directives)
-    batch_js = _strip_js_comments((BASE_DIR / "static" / "batch.js").read_text(encoding="utf-8"))
+    batch_js = _strip_js_comments((BASE_DIR / "static" / "js" / "batch.js").read_text(encoding="utf-8"))
     assert "innerHTML" not in batch_js
-    history_js = _strip_js_comments((BASE_DIR / "static" / "history.js").read_text(encoding="utf-8"))
+    history_js = _strip_js_comments((BASE_DIR / "static" / "js" / "history.js").read_text(encoding="utf-8"))
     assert "innerHTML" not in history_js

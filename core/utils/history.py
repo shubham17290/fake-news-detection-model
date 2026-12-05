@@ -66,7 +66,7 @@ def _model_version() -> str:
     try:
         import json
 
-        meta_path = BASE_DIR / "model" / "metadata.json"
+        meta_path = BASE_DIR / "models" / "metadata.json"
         if meta_path.exists():
             meta = json.loads(meta_path.read_text(encoding="utf-8"))
             return str(meta.get("sklearn_version") or meta.get("model_type") or "unknown")

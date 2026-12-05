@@ -1,7 +1,7 @@
 """Evaluate the trained model on a labeled CSV.
 
 Usage:
-    python core/scripts/evaluate.py path/to/data.csv [--text-col text] [--label-col label]
+    python -m scripts.evaluate path/to/data.csv [--text-col text] [--label-col label]
 
 The CSV must contain a text column and a binary label column (0=fake, 1=real).
 """
@@ -12,10 +12,10 @@ import json
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from core.utils.prediction import ModelPredictor
+from core.ml.prediction import ModelPredictor
 from core.utils.validation import validate_news_text
 
 

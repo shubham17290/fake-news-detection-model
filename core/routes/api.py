@@ -7,8 +7,8 @@ import logging
 
 from flask import Blueprint, current_app, jsonify, request
 
-from core.utils.model_loader import get_predictor
-from core.utils.prediction import ModelPredictor
+from core.ml.model_loader import get_predictor
+from core.ml.prediction import ModelPredictor
 from core.utils.rate_limit import limiter
 
 # Create blueprint

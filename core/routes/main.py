@@ -7,8 +7,8 @@ import secrets
 
 from flask import Blueprint, current_app, flash, render_template, request, session
 
-from core.utils.model_loader import get_predictor
-from core.utils.prediction import ModelPredictor
+from core.ml.model_loader import get_predictor
+from core.ml.prediction import ModelPredictor
 from core.utils.rate_limit import limiter
 from core.utils.validation import validate_news_text
 

@@ -4,9 +4,9 @@ import json
 import pickle
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-MODEL = ROOT / "models" / "model.pkl"
-VECT = ROOT / "models" / "vectorizer.pkl"
+ROOT = Path(__file__).resolve().parents[1]
+MODEL = ROOT / "models" / "sklearn" / "model.pkl"
+VECT = ROOT / "models" / "sklearn" / "vectorizer.pkl"
 OUT = ROOT / "models" / "metadata.json"
 
 

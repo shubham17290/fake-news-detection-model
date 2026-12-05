@@ -1,6 +1,6 @@
 """Export the trained sklearn model/vectorizer to a NumPy/JSON bundle.
 
-Produces models/np_model/* files that allow inference without scikit-learn.
+Produces models/numpy/* files that allow inference without scikit-learn.
 """
 
 import json
@@ -9,10 +9,10 @@ from pathlib import Path
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[2]
-MODEL = ROOT / "models" / "model.pkl"
-VECT = ROOT / "models" / "vectorizer.pkl"
-OUT_DIR = ROOT / "models" / "np_model"
+ROOT = Path(__file__).resolve().parents[1]
+MODEL = ROOT / "models" / "sklearn" / "model.pkl"
+VECT = ROOT / "models" / "sklearn" / "vectorizer.pkl"
+OUT_DIR = ROOT / "models" / "numpy"
 
 
 def main():
